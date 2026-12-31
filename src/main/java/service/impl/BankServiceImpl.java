@@ -72,8 +72,25 @@ public class BankServiceImpl implements BankService{
     }
 
     @Override
-    public void transfer(String from, String to, Double amount, String note) {
+    public void transfer(String fromAcc, String toAcc, Double amount, String note) {
+        if (fromAcc.equals(toAcc))
+            throw new RuntimeException("Cannot transfer to your own account");
+        Account from = accountRepository.findByNumber(fromAcc)
+                .orElseThrow(() -> new RuntimeException("Account not found: "+ fromAcc));
+        Account to = accountRepository.findByNumber(toAcc)
+                .orElseThrow(() -> new RuntimeException("Account not found: "+ toAcc));
+        if(from.getBalance().compareTo(amount) < 0)
+            throw new RuntimeException("insufficient balance");
 
+        from.setBalance(from.getBalance()-amount);
+        to.setBalance(to.getBalance()+amount);
+        Transaction fromtransaction = new Transaction(from.getAccountNumber(),amount,
+                UUID.randomUUID().toString(),LocalDateTime.now(),note,Type.TRANSFER_OUT);
+        transactionRepository.add(fromtransaction);
+
+        Transaction totranscation = new Transaction(to.getAccountNumber(),amount,
+                UUID.randomUUID().toString(),LocalDateTime.now(),note,Type.TRANSFER_IN);
+        transactionRepository.add(totranscation);
     }
 
     private  String getAccountNumber() {
